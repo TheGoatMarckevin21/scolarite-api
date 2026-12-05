@@ -52,17 +52,23 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/index.html", "/css/**", "/js/**").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
-                // Catalogue : lecture ouverte aux connectés, écriture réservée à SCOLARITE / DIRECTEUR_ETUDES
+                // Dashboard : SCOLARITE, COMPTABLE, DIRECTEUR_ETUDES (interdit à ETUDIANT)
+                .requestMatchers("/api/dashboard").hasAnyRole("SCOLARITE", "COMPTABLE", "DIRECTEUR_ETUDES")
+                // Paiements & Impayés : uniquement COMPTABLE
+                .requestMatchers("/api/paiements/**").hasRole("COMPTABLE")
+                // Inscriptions : GET pour SCOLARITE et DIRECTEUR_ETUDES, POST uniquement pour SCOLARITE
+                .requestMatchers(HttpMethod.GET, "/api/inscriptions/**").hasAnyRole("SCOLARITE", "DIRECTEUR_ETUDES")
+                .requestMatchers(HttpMethod.POST, "/api/inscriptions/**").hasRole("SCOLARITE")
+                .requestMatchers("/api/inscriptions/**").hasRole("SCOLARITE")
+                // Catalogue : GET pour tous les connectés, POST et DELETE uniquement pour SCOLARITE
                 .requestMatchers(HttpMethod.GET, "/api/catalogue/**").authenticated()
-                .requestMatchers("/api/catalogue/**").hasAnyRole("SCOLARITE", "DIRECTEUR_ETUDES")
-                // Inscriptions : SCOLARITE et DIRECTEUR_ETUDES
-                .requestMatchers("/api/inscriptions/**").hasAnyRole("SCOLARITE", "DIRECTEUR_ETUDES")
-                // Paiements & Impayés : COMPTABLE et DIRECTEUR_ETUDES
-                .requestMatchers("/api/paiements/**").hasAnyRole("COMPTABLE", "DIRECTEUR_ETUDES")
-                // Notes : délibération pour DIRECTEUR_ETUDES, relevé ouvert à tous (dont ETUDIANT)
-                .requestMatchers("/api/notes/deliberer/**").hasRole("DIRECTEUR_ETUDES")
-                .requestMatchers(HttpMethod.POST, "/api/notes").hasAnyRole("SCOLARITE", "DIRECTEUR_ETUDES")
-                .requestMatchers(HttpMethod.GET, "/api/notes/releve/**").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/catalogue/**").hasRole("SCOLARITE")
+                .requestMatchers(HttpMethod.DELETE, "/api/catalogue/**").hasRole("SCOLARITE")
+                .requestMatchers("/api/catalogue/**").hasRole("SCOLARITE")
+                // Notes : délibération pour DIRECTEUR_ETUDES, saisie pour SCOLARITE, relevé pour tous sauf COMPTABLE
+                .requestMatchers(HttpMethod.POST, "/api/notes/deliberer/**").hasRole("DIRECTEUR_ETUDES")
+                .requestMatchers(HttpMethod.POST, "/api/notes").hasRole("SCOLARITE")
+                .requestMatchers(HttpMethod.GET, "/api/notes/releve/**").hasAnyRole("SCOLARITE", "DIRECTEUR_ETUDES", "ETUDIANT")
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

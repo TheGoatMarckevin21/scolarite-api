@@ -3,6 +3,78 @@ const appView = document.getElementById('app-view');
 const loginForm = document.getElementById('login-form');
 const loginError = document.getElementById('login-error');
 const userEmailSpan = document.getElementById('user-email');
+const userRoleSpan = document.getElementById('user-role');
+
+const ROLE_CONFIG = {
+    ETUDIANT: {
+        tabs: ['catalogue', 'notes'],
+        defaultTab: 'notes',
+        showRecettes: false,
+        catalogueWrite: false,
+        noteSaisie: false,
+        noteDelib: false
+    },
+    COMPTABLE: {
+        tabs: ['dashboard', 'paiements'],
+        defaultTab: 'paiements',
+        showRecettes: true,
+        catalogueWrite: false,
+        noteSaisie: false,
+        noteDelib: false
+    },
+    DIRECTEUR_ETUDES: {
+        tabs: ['dashboard', 'catalogue', 'notes'],
+        defaultTab: 'dashboard',
+        showRecettes: false,
+        catalogueWrite: false,
+        noteSaisie: false,
+        noteDelib: true
+    },
+    SCOLARITE: {
+        tabs: ['dashboard', 'catalogue', 'inscriptions', 'notes'],
+        defaultTab: 'inscriptions',
+        showRecettes: false,
+        catalogueWrite: true,
+        noteSaisie: true,
+        noteDelib: false
+    }
+};
+
+function getUserRole() {
+    return (localStorage.getItem('user_role') || '').replace(/^ROLE_/, '');
+}
+
+function getRoleConfig() {
+    return ROLE_CONFIG[getUserRole()] || ROLE_CONFIG.ETUDIANT;
+}
+
+function setDisplay(elOrId, visible) {
+    const el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
+    if (el) el.style.display = visible ? '' : 'none';
+}
+
+function appliquerPermissionsRole() {
+    const cfg = getRoleConfig();
+
+    // Onglets de navigation
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        setDisplay(btn, cfg.tabs.includes(btn.dataset.tab));
+    });
+
+    // Dashboard : carte Recettes totales (visible uniquement pour COMPTABLE)
+    setDisplay('kpi-card-recettes', cfg.showRecettes);
+
+    // Catalogue : formulaires de création & colonne Action (uniquement SCOLARITE)
+    setDisplay('filiere-form', cfg.catalogueWrite);
+    setDisplay('niveau-form', cfg.catalogueWrite);
+    setDisplay('ue-form', cfg.catalogueWrite);
+    setDisplay('th-filiere-action', cfg.catalogueWrite);
+
+    // Notes : saisie (SCOLARITE) et délibération (DIRECTEUR_ETUDES)
+    setDisplay('card-note-saisie', cfg.noteSaisie);
+    setDisplay('card-note-delib', cfg.noteDelib);
+    setDisplay('notes-actions-grid', cfg.noteSaisie || cfg.noteDelib);
+}
 
 const state = {
     filieres: [],
@@ -84,6 +156,7 @@ loginForm.addEventListener('submit', async (e) => {
         const data = await res.json();
         localStorage.setItem('jwt_token', data.token);
         localStorage.setItem('user_email', data.email);
+        localStorage.setItem('user_role', data.role || '');
         afficherApp();
     } catch (err) {
         loginError.textContent = err.message;
@@ -98,14 +171,25 @@ document.getElementById('logout-btn').addEventListener('click', () => {
 
 // ==================== NAVIGATION ONGLETS ====================
 function activerOnglet(tabName) {
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
-    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${tabName}`));
+    const cfg = getRoleConfig();
+    const role = getUserRole();
+    const cible = cfg.tabs.includes(tabName) ? tabName : cfg.defaultTab;
 
-    if (tabName === 'dashboard') chargerDashboard();
-    if (tabName === 'catalogue') { chargerFilieres(); chargerNiveaux(); chargerUes(); }
-    if (tabName === 'inscriptions') { chargerFilieres(); chargerNiveaux(); chargerInscriptions(); chargerEtudiants(); }
-    if (tabName === 'paiements') { chargerFilieres(); chargerInscriptionsDatalist(); }
-    if (tabName === 'notes') { chargerUesSelect(); chargerInscriptionsDatalist(); }
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === cible));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${cible}`));
+
+    if (cible === 'dashboard' && role !== 'ETUDIANT') chargerDashboard();
+    if (cible === 'catalogue') { chargerFilieres(); chargerNiveaux(); chargerUes(); }
+    if (cible === 'inscriptions' && (role === 'SCOLARITE' || role === 'DIRECTEUR_ETUDES')) {
+        chargerFilieres(); chargerNiveaux(); chargerInscriptions(); chargerEtudiants();
+    }
+    if (cible === 'paiements' && role === 'COMPTABLE') {
+        chargerFilieres();
+    }
+    if (cible === 'notes') {
+        if (cfg.noteSaisie) chargerUesSelect();
+        if (role === 'SCOLARITE' || role === 'DIRECTEUR_ETUDES') chargerInscriptionsDatalist();
+    }
 }
 
 document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -156,6 +240,7 @@ async function chargerFilieres() {
     try {
         state.filieres = await apiFetch('/api/catalogue/filieres');
         remplirSelectFilieres();
+        const canWrite = getRoleConfig().catalogueWrite;
         const tbody = document.getElementById('filieres-table');
         tbody.innerHTML = state.filieres.length
             ? state.filieres.map(f => `
@@ -163,9 +248,9 @@ async function chargerFilieres() {
                     <td>${f.id}</td>
                     <td><strong>${f.code}</strong></td>
                     <td>${f.libelle}</td>
-                    <td><button type="button" class="btn-danger" data-del-filiere="${f.id}">Supprimer</button></td>
+                    ${canWrite ? `<td><button type="button" class="btn-danger" data-del-filiere="${f.id}">Supprimer</button></td>` : ''}
                 </tr>`).join('')
-            : '<tr><td colspan="4" class="muted-label">Aucune filière enregistrée.</td></tr>';
+            : `<tr><td colspan="${canWrite ? 4 : 3}" class="muted-label">Aucune filière enregistrée.</td></tr>`;
 
         tbody.querySelectorAll('[data-del-filiere]').forEach(btn => {
             btn.addEventListener('click', () => supprimerFiliere(btn.dataset.delFiliere));
@@ -310,6 +395,8 @@ document.getElementById('ue-next').addEventListener('click', () => { if (state.u
 
 // ==================== 3. INSCRIPTIONS & ÉTUDIANTS ====================
 async function chargerInscriptionsDatalist() {
+    const role = getUserRole();
+    if (role !== 'SCOLARITE' && role !== 'DIRECTEUR_ETUDES') return;
     try {
         const page = await apiFetch('/api/inscriptions?page=0&size=50');
         const dl = document.getElementById('inscriptions-datalist');
@@ -317,7 +404,7 @@ async function chargerInscriptionsDatalist() {
             `<option value="${i.id}">${i.etudiant.matricule} — ${i.etudiant.nom} ${i.etudiant.prenom} (${i.filiere.code} / ${i.statut})</option>`
         ).join('');
     } catch (_) {
-        // Normal pour COMPTABLE ou ETUDIANT (403) : la saisie manuelle d'ID reste disponible
+        // La saisie manuelle d'ID reste disponible
     }
 }
 
@@ -588,10 +675,19 @@ document.getElementById('releve-form').addEventListener('submit', async (e) => {
 
 // ==================== INITIALISATION ====================
 function afficherApp() {
+    const role = getUserRole();
+    if (!role) {
+        localStorage.clear();
+        appView.classList.add('hidden');
+        loginView.classList.remove('hidden');
+        return;
+    }
     userEmailSpan.textContent = localStorage.getItem('user_email');
+    if (userRoleSpan) userRoleSpan.textContent = role;
+    appliquerPermissionsRole();
     loginView.classList.add('hidden');
     appView.classList.remove('hidden');
-    activerOnglet('dashboard');
+    activerOnglet(getRoleConfig().defaultTab);
 }
 
 if (localStorage.getItem('jwt_token')) afficherApp();

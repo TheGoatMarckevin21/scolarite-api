@@ -31,6 +31,10 @@ public class AuthController {
         );
         UserDetails user = (UserDetails) auth.getPrincipal();
         String token = jwtService.genererToken(user);
-        return Map.of("token", token, "email", user.getUsername());
+        String role = user.getAuthorities().stream()
+                .map(a -> a.getAuthority().replaceFirst("^ROLE_", ""))
+                .findFirst()
+                .orElse("");
+        return Map.of("email", user.getUsername(), "role", role, "token", token);
     }
 }
