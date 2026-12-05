@@ -21,11 +21,11 @@
             <form id="login-form">
                 <div class="input-group">
                     <label for="email">Email institutionnel</label>
-                    <input type="email" id="email" value="scolarite@inptic.ga" required>
+                    <input type="email" id="email" placeholder="prenom.nom@inptic.ga" autocomplete="username" required>
                 </div>
                 <div class="input-group">
                     <label for="password">Mot de passe</label>
-                    <input type="password" id="password" value="pass1234" required>
+                    <input type="password" id="password" placeholder="••••••••" autocomplete="current-password" required>
                 </div>
                 <button type="submit" class="btn-primary">Se connecter</button>
                 <p id="login-error" class="error-msg"></p>
@@ -33,51 +33,364 @@
         </div>
     </section>
 
-    <!-- ESPACE PRINCIPAL (caché avant connexion) -->
+    <!-- ESPACE PRINCIPAL -->
     <section id="app-view" class="app-container hidden">
         <header class="glass-nav">
             <div class="nav-left">
                 <span class="badge">INPTIC</span>
                 <strong>Portail Scolarité</strong>
             </div>
+            <nav class="nav-tabs" id="nav-tabs">
+                <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+                <button class="tab-btn" data-tab="catalogue">Catalogue</button>
+                <button class="tab-btn" data-tab="inscriptions">Inscriptions</button>
+                <button class="tab-btn" data-tab="paiements">Paiements</button>
+                <button class="tab-btn" data-tab="notes">Notes &amp; Relevés</button>
+            </nav>
             <div class="nav-right">
                 <span id="user-email" class="user-pill"></span>
                 <button id="logout-btn" class="btn-ghost">Déconnexion</button>
             </div>
         </header>
 
-        <main class="grid-layout">
-            <!-- Carte : Nouvelle Filière -->
-            <div class="glass-card">
-                <h2>Ajouter une Filière</h2>
-                <form id="filiere-form" class="inline-form">
-                    <input type="text" id="filiere-code" placeholder="Code (ex: GI)" required>
-                    <input type="text" id="filiere-libelle" placeholder="Libellé (ex: Génie Informatique)" required>
-                    <button type="submit" class="btn-primary">Ajouter</button>
+        <!-- Datalist partagé pour suggérer les IDs d'inscriptions lorsqu'accessibles -->
+        <datalist id="inscriptions-datalist"></datalist>
+
+        <!-- ==================== ONGLET 1 : DASHBOARD ==================== -->
+        <section id="tab-dashboard" class="tab-panel">
+            <div class="panel-header">
+                <h2>Tableau de bord global</h2>
+                <button id="refresh-dashboard-btn" class="btn-ghost small">Actualiser</button>
+            </div>
+            <p id="dashboard-msg" class="error-msg"></p>
+
+            <div class="kpi-grid">
+                <div class="glass-card kpi-card">
+                    <span class="kpi-label">Étudiants</span>
+                    <strong class="kpi-value" id="kpi-etudiants">—</strong>
+                </div>
+                <div class="glass-card kpi-card">
+                    <span class="kpi-label">Filières</span>
+                    <strong class="kpi-value" id="kpi-filieres">—</strong>
+                </div>
+                <div class="glass-card kpi-card">
+                    <span class="kpi-label">Inscriptions</span>
+                    <strong class="kpi-value" id="kpi-inscriptions">—</strong>
+                </div>
+                <div class="glass-card kpi-card">
+                    <span class="kpi-label">Recettes totales</span>
+                    <strong class="kpi-value accent" id="kpi-recettes">—</strong>
+                </div>
+            </div>
+
+            <div class="kpi-grid three-cols">
+                <div class="glass-card kpi-card">
+                    <span class="kpi-label">En attente</span>
+                    <strong class="kpi-value warn" id="kpi-attente">—</strong>
+                </div>
+                <div class="glass-card kpi-card">
+                    <span class="kpi-label">Validées</span>
+                    <strong class="kpi-value accent" id="kpi-validees">—</strong>
+                </div>
+                <div class="glass-card kpi-card">
+                    <span class="kpi-label">Soldées</span>
+                    <strong class="kpi-value ok" id="kpi-soldees">—</strong>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== ONGLET 2 : CATALOGUE ==================== -->
+        <section id="tab-catalogue" class="tab-panel hidden">
+            <div class="grid-layout">
+                <!-- Filières -->
+                <div class="glass-card">
+                    <h2>Filières</h2>
+                    <form id="filiere-form" class="inline-form">
+                        <input type="text" id="filiere-code" placeholder="Code (ex: GI)" required>
+                        <input type="text" id="filiere-libelle" placeholder="Libellé (ex: Génie Informatique)" required>
+                        <button type="submit" class="btn-primary">Ajouter</button>
+                    </form>
+                    <p id="filiere-msg" class="status-msg"></p>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr><th>ID</th><th>Code</th><th>Libellé</th><th>Action</th></tr>
+                            </thead>
+                            <tbody id="filieres-table"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Niveaux -->
+                <div class="glass-card">
+                    <h2>Niveaux</h2>
+                    <form id="niveau-form" class="form-grid">
+                        <input type="text" id="niveau-code" placeholder="Code (ex: L1)" required>
+                        <input type="text" id="niveau-libelle" placeholder="Libellé (ex: Licence 1)" required>
+                        <input type="number" id="niveau-frais" placeholder="Frais scolarité (FCFA)" min="1" step="1" required>
+                        <button type="submit" class="btn-primary">Ajouter</button>
+                    </form>
+                    <p id="niveau-msg" class="status-msg"></p>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr><th>ID</th><th>Code</th><th>Libellé</th><th>Frais (FCFA)</th></tr>
+                            </thead>
+                            <tbody id="niveaux-table"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Unités d'Enseignement (UE) -->
+            <div class="glass-card mt-lg">
+                <h2>Unités d'Enseignement (UE)</h2>
+                <form id="ue-form" class="form-grid four-cols">
+                    <input type="text" id="ue-code" placeholder="Code UE (ex: INF101)" required>
+                    <input type="text" id="ue-libelle" placeholder="Libellé de l'UE" required>
+                    <input type="number" id="ue-credits" placeholder="Crédits" min="1" value="4" required>
+                    <input type="number" id="ue-coeff" placeholder="Coefficient" min="1" value="2" required>
+                    <select id="ue-semestre" required>
+                        <option value="S1">Semestre S1</option>
+                        <option value="S2">Semestre S2</option>
+                    </select>
+                    <select id="ue-filiere" required></select>
+                    <select id="ue-niveau" required></select>
+                    <button type="submit" class="btn-primary">Créer l'UE</button>
                 </form>
-                <p id="filiere-msg" class="info-msg"></p>
+                <p id="ue-msg" class="status-msg"></p>
 
-                <h3>Filières enregistrées</h3>
-                <table>
-                    <thead>
-                        <tr><th>ID</th><th>Code</th><th>Libellé</th></tr>
-                    </thead>
-                    <tbody id="filieres-table"></tbody>
-                </table>
+                <div class="toolbar">
+                    <input type="text" id="ue-search" placeholder="Rechercher une UE par mot-clé...">
+                    <select id="ue-sort">
+                        <option value="codeUe,asc">Tri : Code (A-Z)</option>
+                        <option value="libelle,asc">Tri : Libellé (A-Z)</option>
+                        <option value="credits,desc">Tri : Crédits (décroissant)</option>
+                    </select>
+                    <button type="button" id="ue-search-btn" class="btn-ghost">Rechercher</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>ID</th><th>Code</th><th>Libellé</th><th>Crédits</th><th>Coeff</th><th>Sem.</th><th>Filière</th><th>Niveau</th></tr>
+                        </thead>
+                        <tbody id="ues-table"></tbody>
+                    </table>
+                </div>
+                <div class="pagination">
+                    <button type="button" id="ue-prev" class="btn-ghost small">Précédent</button>
+                    <span id="ue-page-info" class="muted-label">Page 1 / 1</span>
+                    <button type="button" id="ue-next" class="btn-ghost small">Suivant</button>
+                </div>
             </div>
+        </section>
 
-            <!-- Carte : Inscriptions -->
+        <!-- ==================== ONGLET 3 : INSCRIPTIONS & ÉTUDIANTS ==================== -->
+        <section id="tab-inscriptions" class="tab-panel hidden">
             <div class="glass-card">
-                <h2>Dernières Inscriptions</h2>
-                <button id="refresh-btn" class="btn-ghost small">Actualiser</button>
-                <table>
-                    <thead>
-                        <tr><th>Matricule</th><th>Étudiant</th><th>Filière</th><th>Statut</th></tr>
-                    </thead>
-                    <tbody id="inscriptions-table"></tbody>
-                </table>
+                <h2>Inscrire un nouvel étudiant</h2>
+                <form id="inscription-form" class="form-grid four-cols">
+                    <input type="text" id="ins-nom" placeholder="Nom" required>
+                    <input type="text" id="ins-prenom" placeholder="Prénom" required>
+                    <input type="date" id="ins-dob" required>
+                    <input type="text" id="ins-tel" placeholder="Téléphone (optionnel)">
+                    <select id="ins-filiere" required></select>
+                    <select id="ins-niveau" required></select>
+                    <input type="text" id="ins-annee" placeholder="Année (ex: 2025-2026)" value="2025-2026" required>
+                    <button type="submit" class="btn-primary">Inscrire</button>
+                </form>
+                <p id="inscription-msg" class="status-msg"></p>
             </div>
-        </main>
+
+            <div class="grid-layout mt-lg">
+                <!-- Liste des inscriptions -->
+                <div class="glass-card">
+                    <div class="panel-header">
+                        <h2>Inscriptions</h2>
+                        <div class="inline-form compact">
+                            <input type="text" id="ins-filter-annee" placeholder="Filtrer par année (ex: 2025-2026)">
+                            <button type="button" id="ins-filter-btn" class="btn-ghost">Filtrer</button>
+                        </div>
+                    </div>
+                    <p id="inscriptions-list-msg" class="error-msg"></p>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr><th>ID</th><th>Matricule</th><th>Étudiant</th><th>Filière / Niv.</th><th>Année</th><th>Total</th><th>Statut</th></tr>
+                            </thead>
+                            <tbody id="inscriptions-table"></tbody>
+                        </table>
+                    </div>
+                    <div class="pagination">
+                        <button type="button" id="ins-prev" class="btn-ghost small">Précédent</button>
+                        <span id="ins-page-info" class="muted-label">Page 1 / 1</span>
+                        <button type="button" id="ins-next" class="btn-ghost small">Suivant</button>
+                    </div>
+                </div>
+
+                <!-- Recherche d'étudiants -->
+                <div class="glass-card">
+                    <div class="panel-header">
+                        <h2>Annuaire des étudiants</h2>
+                        <div class="inline-form compact">
+                            <input type="text" id="etu-search" placeholder="Nom, prénom ou matricule...">
+                            <button type="button" id="etu-search-btn" class="btn-ghost">Chercher</button>
+                        </div>
+                    </div>
+                    <p id="etudiants-list-msg" class="error-msg"></p>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr><th>ID</th><th>Matricule</th><th>Nom complet</th><th>Naissance</th><th>Téléphone</th></tr>
+                            </thead>
+                            <tbody id="etudiants-table"></tbody>
+                        </table>
+                    </div>
+                    <div class="pagination">
+                        <button type="button" id="etu-prev" class="btn-ghost small">Précédent</button>
+                        <span id="etu-page-info" class="muted-label">Page 1 / 1</span>
+                        <button type="button" id="etu-next" class="btn-ghost small">Suivant</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== ONGLET 4 : PAIEMENTS ==================== -->
+        <section id="tab-paiements" class="tab-panel hidden">
+            <div class="grid-layout">
+                <!-- Encaissement -->
+                <div class="glass-card">
+                    <h2>Encaisser un paiement</h2>
+                    <form id="paiement-form" class="stack-form">
+                        <div class="input-group">
+                            <label for="pay-inscription-id">ID de l'inscription</label>
+                            <input type="number" id="pay-inscription-id" list="inscriptions-datalist" min="1" placeholder="Ex: 1" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="pay-montant">Montant (FCFA)</label>
+                            <input type="number" id="pay-montant" min="1" step="1" placeholder="Ex: 150000" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="pay-mode">Mode de paiement</label>
+                            <select id="pay-mode" required>
+                                <option value="ESPECES">ESPECES</option>
+                                <option value="MOBILE_MONEY">MOBILE_MONEY</option>
+                                <option value="VIREMENT">VIREMENT</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn-primary">Enregistrer le paiement</button>
+                    </form>
+                    <p id="paiement-msg" class="status-msg"></p>
+                    <div id="paiement-receipt" class="result-box hidden"></div>
+                </div>
+
+                <!-- État des impayés par filière -->
+                <div class="glass-card">
+                    <h2>État des impayés par filière</h2>
+                    <div class="inline-form">
+                        <select id="impayes-filiere"></select>
+                        <button type="button" id="impayes-load-btn" class="btn-primary">Consulter</button>
+                    </div>
+                    <p id="impayes-msg" class="status-msg"></p>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr><th>Insc. #</th><th>Matricule</th><th>Étudiant</th><th>Payé / Total</th><th>Reste</th><th>Statut</th><th>Action</th></tr>
+                            </thead>
+                            <tbody id="impayes-table"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== ONGLET 5 : NOTES, DÉLIBÉRATIONS & RELEVÉS ==================== -->
+        <section id="tab-notes" class="tab-panel hidden">
+            <div class="grid-layout">
+                <!-- Saisie de note -->
+                <div class="glass-card">
+                    <h2>Saisir une note (40% CC + 60% Examen)</h2>
+                    <form id="note-form" class="stack-form">
+                        <div class="form-grid two-cols">
+                            <div class="input-group">
+                                <label for="note-inscription-id">ID Inscription</label>
+                                <input type="number" id="note-inscription-id" list="inscriptions-datalist" min="1" placeholder="Ex: 1" required>
+                            </div>
+                            <div class="input-group">
+                                <label for="note-ue-id">UE</label>
+                                <select id="note-ue-id" required></select>
+                            </div>
+                        </div>
+                        <div class="form-grid two-cols">
+                            <div class="input-group">
+                                <label for="note-cc">Note CC (/20)</label>
+                                <input type="number" id="note-cc" min="0" max="20" step="0.25" placeholder="Ex: 14" required>
+                            </div>
+                            <div class="input-group">
+                                <label for="note-examen">Note Examen (/20)</label>
+                                <input type="number" id="note-examen" min="0" max="20" step="0.25" placeholder="Ex: 15.5" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-primary">Enregistrer la note</button>
+                    </form>
+                    <p id="note-msg" class="status-msg"></p>
+                </div>
+
+                <!-- Délibération -->
+                <div class="glass-card">
+                    <h2>Délibérer un semestre</h2>
+                    <p class="muted-label">Réservé au rôle <code>DIRECTEUR_ETUDES</code>. Valide les UE (&ge; 10/20) et calcule la décision.</p>
+                    <form id="delib-form" class="stack-form mt-sm">
+                        <div class="form-grid two-cols">
+                            <div class="input-group">
+                                <label for="delib-inscription-id">ID Inscription</label>
+                                <input type="number" id="delib-inscription-id" list="inscriptions-datalist" min="1" placeholder="Ex: 1" required>
+                            </div>
+                            <div class="input-group">
+                                <label for="delib-semestre">Semestre</label>
+                                <select id="delib-semestre" required>
+                                    <option value="S1">S1</option>
+                                    <option value="S2">S2</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-primary">Lancer la délibération</button>
+                    </form>
+                    <p id="delib-msg" class="status-msg"></p>
+                    <div id="delib-result" class="result-box hidden"></div>
+                </div>
+            </div>
+
+            <!-- Relevé de notes -->
+            <div class="glass-card mt-lg">
+                <h2>Relevé de notes semestriel</h2>
+                <form id="releve-form" class="inline-form">
+                    <input type="number" id="releve-inscription-id" list="inscriptions-datalist" min="1" placeholder="ID Inscription (ex: 1)" required>
+                    <select id="releve-semestre" required>
+                        <option value="S1">Semestre S1</option>
+                        <option value="S2">Semestre S2</option>
+                    </select>
+                    <button type="submit" class="btn-primary">Afficher le relevé</button>
+                </form>
+                <p id="releve-msg" class="status-msg"></p>
+
+                <div id="releve-container" class="hidden mt-sm">
+                    <div id="releve-header" class="result-box"></div>
+                    <div class="table-wrap mt-sm">
+                        <table>
+                            <thead>
+                                <tr><th>Code UE</th><th>Libellé</th><th>Crédits</th><th>Coeff</th><th>CC</th><th>Examen</th><th>Moyenne UE</th><th>Statut</th></tr>
+                            </thead>
+                            <tbody id="releve-table"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
     </section>
 
     <script src="/js/app.js"></script>

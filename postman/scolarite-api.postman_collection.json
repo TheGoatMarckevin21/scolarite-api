@@ -1,0 +1,309 @@
+{
+  "info": {
+    "_postman_id": "a6c4e3e2-7c90-4c6e-9b1f-9a2d5a01b8f1",
+    "name": "Scolarite API - INPTIC",
+    "description": "Collection Postman v2.1 pour tester les endpoints REST de scolarite-api (Spring Boot + JWT).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{jwt_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "jwt_token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Login (JWT)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "    const json = pm.response.json();",
+              "    if (json && json.token) {",
+              "        pm.collectionVariables.set(\"jwt_token\", json.token);",
+              "    }",
+              "}",
+              "pm.test(\"Authentification réussie (HTTP 200)\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().token).to.be.a(\"string\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"scolarite@inptic.ga\",\n  \"motDePasse\": \"pass1234\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        }
+      }
+    },
+    {
+      "name": "2. Lister les filières",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/catalogue/filieres",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "catalogue",
+            "filieres"
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. Créer une filière",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"IA\",\n  \"libelle\": \"Intelligence Artificielle et Data\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/catalogue/filieres",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "catalogue",
+            "filieres"
+          ]
+        }
+      }
+    },
+    {
+      "name": "4. Créer une inscription",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nom\": \"NZIGOU\",\n  \"prenom\": \"Marc\",\n  \"dateNaissance\": \"2005-03-18\",\n  \"telephone\": \"+241 07 55 44 33\",\n  \"filiereId\": 1,\n  \"niveauId\": 2,\n  \"anneeAcademique\": \"2025-2026\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/inscriptions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "inscriptions"
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. Lister les inscriptions (paginé)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/inscriptions?page=0&size=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "inscriptions"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "0"
+            },
+            {
+              "key": "size",
+              "value": "10"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "6. Enregistrer un paiement (MOBILE_MONEY)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"inscriptionId\": 2,\n  \"montant\": 100000.00,\n  \"modePaiement\": \"MOBILE_MONEY\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/paiements",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "paiements"
+          ]
+        }
+      }
+    },
+    {
+      "name": "7. Lister les impayés par filière",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/paiements/impayes/filiere/1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "paiements",
+            "impayes",
+            "filiere",
+            "1"
+          ]
+        }
+      }
+    },
+    {
+      "name": "8. Saisir une note (CC + Examen)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"inscriptionId\": 1,\n  \"ueId\": 1,\n  \"noteCc\": 14.50,\n  \"noteExamen\": 16.00\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/notes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "notes"
+          ]
+        }
+      }
+    },
+    {
+      "name": "9. Délibérer un semestre",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/notes/deliberer/1/S1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "notes",
+            "deliberer",
+            "1",
+            "S1"
+          ]
+        }
+      }
+    },
+    {
+      "name": "10. Consulter un relevé de notes",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/notes/releve/1/S1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "notes",
+            "releve",
+            "1",
+            "S1"
+          ]
+        }
+      }
+    },
+    {
+      "name": "11. Statistiques Dashboard",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/dashboard",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "dashboard"
+          ]
+        }
+      }
+    }
+  ]
+}

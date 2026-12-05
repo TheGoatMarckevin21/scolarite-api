@@ -14,6 +14,7 @@ public interface PaiementRepository extends JpaRepository<Paiement, Long> {
     // Requête JPQL pour additionner directement les paiements d'une inscription (R2 & F7)
     @Query("SELECT COALESCE(SUM(p.montant), 0) FROM Paiement p WHERE p.inscription.id = :inscriptionId")
     BigDecimal sumMontantByInscriptionId(@Param("inscriptionId") Long inscriptionId);
-}
-@Query("SELECT COALESCE(SUM(p.montant), 0) FROM Paiement p")
+
+    @Query("SELECT COALESCE(SUM(p.montant), 0) FROM Paiement p")
     BigDecimal sumTotalPaiements();
+}
